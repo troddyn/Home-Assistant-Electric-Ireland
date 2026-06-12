@@ -173,13 +173,17 @@ class MeterInsightScraper:
         # Check if we got JSON or an error page
         content_type = response.headers.get('content-type', '')
         if 'application/json' not in content_type:
-            LOGGER.error(f"Expected JSON but got {content_type}. Response: {response.text[:500]}")
+            # Do not log response.text: after login this page is authenticated
+            # and can contain account PII. Body available at debug level only.
+            LOGGER.error(f"Expected JSON but got {content_type}")
+            LOGGER.debug("Non-JSON response body: %s", response.text[:500])
             return []
 
         try:
             data = response.json()
         except Exception as err:
-            LOGGER.error(f"Failed to parse JSON: {err}. Response: {response.text[:500]}")
+            LOGGER.error(f"Failed to parse JSON: {err}")
+            LOGGER.debug("Unparseable response body: %s", response.text[:500])
             return []
 
         if not data.get("isSuccess"):
